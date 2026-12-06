@@ -1,0 +1,183 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Catalogue des films — CinéTech{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .catalogue-container {
+            max-width: 1100px;
+            margin: 2rem auto;
+            padding: 0 1.25rem;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #1e293b;
+        }
+
+        .catalogue-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .catalogue-header h1 {
+            margin: 0;
+            font-size: 1.85rem;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .search-form input[type="search"] {
+            padding: 0.55rem 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            min-width: 220px;
+        }
+
+        .search-form button {
+            padding: 0.55rem 1rem;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .search-form button:hover {
+            background: #1d4ed8;
+        }
+
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .movie-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        .movie-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        .category-badge {
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+        }
+
+        .movie-year,
+        .movie-rate {
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .movie-card h2 {
+            margin: 0 0 0.6rem;
+            font-size: 1.2rem;
+            line-height: 1.35;
+        }
+
+        .movie-synopsis {
+            margin: 0 0 1.25rem;
+            color: #475569;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .movie-link {
+            align-self: flex-start;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.92rem;
+            color: #2563eb;
+        }
+
+        .movie-link:hover {
+            text-decoration: underline;
+        }
+
+        .empty-state {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            color: #475569;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="catalogue-container">
+    <div class="catalogue-header">
+        <h1>Catalogue des films</h1>
+
+        <form class="search-form" method="get" action="{{ path('app_movie_index') }}">
+            <input
+                type="search"
+                name="search"
+                value="{{ search }}"
+                placeholder="Rechercher un titre..."
+                aria-label="Rechercher un film"
+            >
+            <button type="submit">Rechercher</button>
+        </form>
+    </div>
+
+    {% if movies is not empty %}
+        <div class="movies-grid">
+            {% for movie in movies %}
+                <article class="movie-card">
+                    <div>
+                        <div class="movie-meta">
+                            <span class="category-badge">{{ movie.category.name }}</span>
+                            <span class="movie-year">
+                                {{ movie.releaseDate ? movie.releaseDate|date('Y') : 'N/A' }}
+                            </span>
+                            {% if movie.rate is not null %}
+                                <span class="movie-rate">★ {{ movie.rate }}/5</span>
+                            {% endif %}
+                        </div>
+
+                        <h2>{{ movie.title }}</h2>
+                        <p class="movie-synopsis">
+                            {{ (movie.synopsis ?? '')|slice(0, 100) ~ '...' }}
+                        </p>
+                    </div>
+
+                    <a class="movie-link" href="{{ path('app_movie_show', { id: movie.id }) }}">
+                        Voir la fiche →
+                    </a>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>Aucun film ne correspond à votre recherche.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

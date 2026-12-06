@@ -1,0 +1,100 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ movie.title }} — CinéTech{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .detail-container {
+            max-width: 780px;
+            margin: 2.5rem auto;
+            padding: 0 1.25rem;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #1e293b;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .detail-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 2rem;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+        }
+
+        .detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .category-badge {
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+        }
+
+        .detail-card h1 {
+            margin: 0 0 1.25rem;
+            font-size: 2rem;
+            line-height: 1.25;
+        }
+
+        .detail-synopsis {
+            margin: 0;
+            font-size: 1.02rem;
+            line-height: 1.7;
+            color: #334155;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="detail-container">
+    <a class="back-link" href="{{ path('app_movie_index') }}">← Retour au catalogue</a>
+
+    <article class="detail-card">
+        <div class="detail-meta">
+            <span class="category-badge">{{ movie.category.name }}</span>
+            <span>
+                Sortie : {{ movie.releaseDate ? movie.releaseDate|date('d/m/Y') : 'N/A' }}
+            </span>
+            {% if movie.rate is not null %}
+                <span>Note presse : <strong>{{ movie.rate }}/5</strong></span>
+            {% endif %}
+        </div>
+
+        <h1>{{ movie.title }}</h1>
+
+        <p class="detail-synopsis">
+            {{ movie.synopsis ?? 'Aucun synopsis disponible pour ce film.' }}
+        </p>
+        <form method="post"
+            action="{{ path('app_movie_delete', {id: movie.id}) }}"
+            onsubmit="return confirm('Supprimer définitivement ce film ?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ 
+            movie.id) }}">
+            <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded">
+            Supprimer
+            </button>
+        </form>
+    </article>
+</div>
+{% endblock %}

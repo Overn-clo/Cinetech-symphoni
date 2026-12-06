@@ -1,0 +1,17 @@
+<nav class="bg-slate-900 text-white shadow">
+    <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+        <a href="{{ path('app_home') }}" class="text-xl font-bold text-amber-400">CinéTech</a>
+        <ul class="flex gap-6">
+            <li><a href="{{ path('app_home') }}" class="hover:text-amber-400 transition">Accueil</a></li>
+            <li><a href="{{ path('app_movie_index') }}" class="hover:text-amber-400 transition">Catalogue</a></li>
+        </ul>
+        {% if app.user %}
+            <span>{{ app.user.userIdentifier }}</span>
+            <a href="{{ path('app_logout') }}">Déconnexion</a>
+        {% else %}
+            <a href="{{ path('app_login') }}">Connexion</a>
+            <a href="{{ path('app_register') }}">Inscription</a>
+        {% endif %}
+    </div>
+
+</nav>
