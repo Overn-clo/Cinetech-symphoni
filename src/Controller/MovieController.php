@@ -4,11 +4,12 @@ namespace App\Controller;
 
 use App\Entity\Movie;
 use App\Repository\MovieRepository;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class MovieController extends AbstractController
 {
@@ -16,17 +17,9 @@ final class MovieController extends AbstractController
     public function index(Request $request, MovieRepository $movieRepository): Response
     {
         $search = trim((string) $request->query->get('search', ''));
-        $movies = $movieRepository->findAllWithCategory();
-
-        if ($search !== '') {
-            $movies = array_filter(
-                $movies,
-                static fn(Movie $movie): bool => stripos((string) $movie->getTitle(), $search) !== false
-            );
-        }
 
         return $this->render('movie/index.html.twig', [
-            'movies' => $movies,
+            'movies' => $movieRepository->search($search),
             'search' => $search,
         ]);
     }
@@ -39,7 +32,8 @@ final class MovieController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_movie_delete', methods: ['POST'])]
+    #[Route('/catalogue/{id}/delete', name: 'app_movie_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function delete(Request $request, Movie $movie, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete' . $movie->getId(), $request->getPayload()->getString('_token'))) {

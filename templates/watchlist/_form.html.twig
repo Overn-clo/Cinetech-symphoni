@@ -1,0 +1,6 @@
+{{ form_start(form, {attr: {class: 'space-y-4'}}) }}
+    {{ form_widget(form) }}
+    <button type="submit" class="bg-blue-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-blue-700">
+        {{ button_label|default('Enregistrer') }}
+    </button>
+{{ form_end(form) }}

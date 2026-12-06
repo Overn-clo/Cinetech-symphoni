@@ -3,38 +3,25 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Category;
-use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityRepository;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\DatabaseWebTestCase;
 
-final class CategoryControllerTest extends WebTestCase
+final class CategoryControllerTest extends DatabaseWebTestCase
 {
-    private KernelBrowser $client;
-    private EntityManagerInterface $manager;
-    /** @var EntityRepository<Category> $categoryRepository */
-    private EntityRepository $categoryRepository;
     private string $path = '/category/';
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
-        $this->manager = static::getContainer()->get('doctrine')->getManager();
-        $this->categoryRepository = $this->manager->getRepository(Category::class);
+        parent::setUp();
 
-        foreach ($this->categoryRepository->findAll() as $object) {
-            $this->manager->remove($object);
-        }
+        // Toute l'administration des catégories est réservée aux ROLE_ADMIN.
+        $this->client->loginUser($this->createUser(['ROLE_ADMIN']));
+    }
 
-        $admin = (new User())
-            ->setEmail('admin_' . uniqid() . '@test.fr')
-            ->setRoles(['ROLE_ADMIN'])
-            ->setPassword('x');
-        $this->manager->persist($admin);
-        $this->manager->flush();
+    private function categoryCount(): int
+    {
+        $this->em->clear();
 
-        $this->client->loginUser($admin);
+        return $this->em->getRepository(Category::class)->count([]);
     }
 
     public function testIndex(): void
@@ -56,18 +43,27 @@ final class CategoryControllerTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/category');
-        self::assertSame(1, $this->categoryRepository->count([]));
+        self::assertSame(1, $this->categoryCount());
+    }
+
+    public function testNewWithBlankNameIsRejected(): void
+    {
+        $this->client->request('GET', sprintf('%snew', $this->path));
+
+        $this->client->submitForm('Save', [
+            'category[name]' => '',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'obligatoire');
+        self::assertSame(0, $this->categoryCount());
     }
 
     public function testShow(): void
     {
-        $fixture = new Category();
-        $fixture->setName('My Title');
+        $category = $this->createCategory('My Title');
 
-        $this->manager->persist($fixture);
-        $this->manager->flush();
-
-        $this->client->request('GET', sprintf('%s%s', $this->path, $fixture->getId()));
+        $this->client->request('GET', sprintf('%s%s', $this->path, $category->getId()));
 
         self::assertResponseStatusCodeSame(200);
         self::assertSelectorTextContains('body', 'My Title');
@@ -75,13 +71,10 @@ final class CategoryControllerTest extends WebTestCase
 
     public function testEdit(): void
     {
-        $fixture = new Category();
-        $fixture->setName('Value');
+        $category = $this->createCategory('Value');
+        $id = $category->getId();
 
-        $this->manager->persist($fixture);
-        $this->manager->flush();
-
-        $this->client->request('GET', sprintf('%s%s/edit', $this->path, $fixture->getId()));
+        $this->client->request('GET', sprintf('%s%s/edit', $this->path, $id));
 
         $this->client->submitForm('Update', [
             'category[name]' => 'Something New',
@@ -89,7 +82,30 @@ final class CategoryControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/category');
 
-        $all = $this->categoryRepository->findAll();
-        self::assertSame('Something New', $all[0]->getName());
+        $this->em->clear();
+        self::assertSame('Something New', $this->em->getRepository(Category::class)->find($id)?->getName());
+    }
+
+    public function testRemove(): void
+    {
+        $category = $this->createCategory('Value');
+
+        $this->client->request('GET', sprintf('%s%s', $this->path, $category->getId()));
+        $this->client->submitForm('Delete');
+
+        self::assertResponseRedirects('/category');
+        self::assertSame(0, $this->categoryCount());
+    }
+
+    public function testCategoryWithMoviesCannotBeRemoved(): void
+    {
+        $category = $this->createCategory('Action');
+        $this->createMovie('Heat', $category);
+
+        $this->client->request('GET', sprintf('%s%s', $this->path, $category->getId()));
+        $this->client->submitForm('Delete');
+
+        self::assertResponseRedirects('/category');
+        self::assertSame(1, $this->categoryCount());
     }
 }
